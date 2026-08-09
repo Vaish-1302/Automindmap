@@ -1,3 +1,5 @@
+//Handles everything related to getting information from a YouTube video.
+
 interface YouTubeVideoDetails {
   title: string;
   description: string;

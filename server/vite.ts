@@ -1,3 +1,6 @@
+//Handles the frontend development server and production static files.
+//vite.ts connects Express with Vite during development and serves the built frontend in production.
+
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";

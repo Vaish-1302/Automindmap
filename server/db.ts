@@ -1,3 +1,6 @@
+//Connects your application to a Neon PostgreSQL database using Drizzle ORM.
+
+
 import { Pool, neonConfig } from '@neondatabase/serverless';
 import { drizzle } from 'drizzle-orm/neon-serverless';
 import ws from "ws";

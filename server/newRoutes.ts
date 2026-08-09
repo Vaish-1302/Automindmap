@@ -1,3 +1,7 @@
+//This is the main API route/controller file for your application. It defines all the endpoints that your frontend can call to interact with your backend services. Each route is associated with a specific HTTP method (GET, POST, PUT, DELETE) and a URL path. The routes handle requests related to authentication, user management, summaries, bookmarks, statistics, and chat functionality.
+
+//newRoutes.ts is the bridge between your frontend and the backend functionality.
+
 import type { Express, RequestHandler } from "express";
 import { createServer, type Server } from "http";
 import { mongoStorage } from "./mongoStorage";

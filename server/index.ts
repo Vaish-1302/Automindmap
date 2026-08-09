@@ -1,3 +1,8 @@
+//This is the main entry point/server startup file of your backend.
+//Think of it as:
+    //Start my entire application.
+
+
 import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
 import path from "path";

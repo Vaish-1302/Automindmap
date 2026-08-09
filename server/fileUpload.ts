@@ -1,6 +1,9 @@
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
+//Handles file uploads in your backend using Multer.
+
+
+import multer from 'multer'; // Import the multer library for handling file uploads
+import path from 'path';  // Import the path module for handling file paths
+import fs from 'fs'; // Import the fs module for file system operations
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({

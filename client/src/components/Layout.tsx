@@ -31,7 +31,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children }: LayoutProps) {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [location] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [showNewSummaryModal, setShowNewSummaryModal] = useState(false);
@@ -121,12 +121,17 @@ export function Layout({ children }: LayoutProps) {
       {/* User Section */}
       <div className="px-4 py-5 mt-auto border-t border-sidebar-border/30">
         <div className="flex items-center p-3 space-x-3 bg-sidebar-accent/30 rounded-xl">
-          <Avatar className="w-10 h-10 border-2 border-primary/20">
-            <AvatarImage src={(user as UserType)?.profileImageUrl || undefined} />
-            <AvatarFallback className="bg-gradient-to-br from-primary/80 to-secondary/80 text-white font-medium">
-              {getUserInitials(user)}
-            </AvatarFallback>
-          </Avatar>
+          {!isLoading && user && (
+            <Avatar className="w-10 h-10 border-2 border-primary/30 bg-white/80 shadow-sm" key={user.id}>
+              <AvatarImage src={(user as UserType)?.profileImageUrl} alt={getUserDisplayName(user)} className="object-cover" />
+              <AvatarFallback className="bg-gradient-to-br from-primary/80 to-secondary/80 text-white font-medium text-xs">
+                {getUserInitials(user)}
+              </AvatarFallback>
+            </Avatar>
+          )}
+          {isLoading && (
+            <div className="w-10 h-10 bg-sidebar-accent/50 rounded-full animate-pulse" />
+          )}
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-sidebar-foreground truncate" data-testid="text-username">
               {getUserDisplayName(user)}
@@ -224,12 +229,17 @@ export function Layout({ children }: LayoutProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="p-0 rounded-full hover:bg-background/80">
-                    <Avatar className="w-9 h-9 border-2 border-primary/20">
-                      <AvatarImage src={(user as UserType)?.profileImageUrl || undefined} />
-                      <AvatarFallback className="bg-gradient-to-br from-primary/80 to-secondary/80 text-white font-medium">
+                  {!isLoading && user && (
+                    <Avatar className="w-9 h-9 border-2 border-primary/30 bg-white/80 shadow-sm" key={user.id}>
+                      <AvatarImage src={(user as UserType)?.profileImageUrl} alt={getUserDisplayName(user)} className="object-cover" />
+                      <AvatarFallback className="bg-gradient-to-br from-primary/80 to-secondary/80 text-white font-medium text-xs">
                         {getUserInitials(user)}
                       </AvatarFallback>
                     </Avatar>
+                  )}
+                  {isLoading && (
+                    <div className="w-9 h-9 bg-primary/10 rounded-full animate-pulse" />
+                  )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56 rounded-xl p-2">

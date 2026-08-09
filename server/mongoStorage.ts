@@ -1,3 +1,38 @@
+//This file is your MongoDB database operations/service layer.
+//It sits between your routes and your MongoDB models.
+
+// It handles:
+    // Chats
+      // Create chat
+      // Get chat
+      // Get user's chats
+      // Add messages
+      // Update title
+      // Delete chat
+      // Star/unstar chat
+
+    // Users
+      // Get user
+      // Create/update user
+
+    // Summaries
+      // Create summary
+      // Get summaries
+      // Get individual summary
+      // Delete summary
+      // Update summary metadata
+      // Search summaries
+
+    // Bookmarks
+      // Create bookmark
+      // Delete bookmark
+      // Get bookmarks
+
+    // Statistics
+      // Count summaries
+      // Count bookmarks
+      // Calculate hours saved
+
 import mongoose from 'mongoose';
 import Chat, { IChat, IMessage } from './models/Chat';
 import User from './models/User';

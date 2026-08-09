@@ -1,44 +1,44 @@
-import express, { Router } from 'express';
-import User from './models/User';
-import { generateToken } from './middleware/auth';
-import { z } from 'zod';
-import crypto from 'crypto';
-import nodemailer from 'nodemailer';
-import bcrypt from 'bcryptjs';
+import express, { Router } from 'express'; //You're using Express to create API routes.
+import User from './models/User'; //This allows these routes to interact with your MongoDB User collection.
+import { generateToken } from './middleware/auth'; //This imports the generateToken() function we saw earlier.
+import { z } from 'zod'; //Zod is used to validate incoming data. Zod checks whether those values are valid.
+import crypto from 'crypto'; //Used to generate a secure random token for password reset.
+import nodemailer from 'nodemailer'; //Used to send the password-reset email.
+import bcrypt from 'bcryptjs'; //Used to hash the new password when a user resets their password.
 
-const router = Router();
+const router = Router();// Create a new router instance to define routes related to authentication.
 
-// Validation schemas
-const registerSchema = z.object({
-  email: z.string().email('Invalid email format'),
+//When someone registers, these fields are required and must satisfy these rules.
+const registerSchema = z.object({ // Define the schema for user registration validation
+  email: z.string().email('Invalid email format'), 
   password: z.string().min(6, 'Password must be at least 6 characters'),
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
 });
 
-const loginSchema = z.object({
+const loginSchema = z.object({ // Define the schema for user login validation
   email: z.string().email('Invalid email format'),
   password: z.string().min(1, 'Password is required'),
 });
 
-const forgotPasswordSchema = z.object({
+const forgotPasswordSchema = z.object({ // Define the schema for forgot password validation
   email: z.string().email('Invalid email format'),
 });
 
-const resetPasswordSchema = z.object({
+const resetPasswordSchema = z.object({ // Define the schema for reset password validation
   token: z.string().min(1, 'Token is required'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 // Register route
-router.post('/register', async (req, res) => {
+router.post('/register', async (req, res) => { // This is called when a new user creates an account.
   try {
-    const validatedData = registerSchema.parse(req.body);
+    const validatedData = registerSchema.parse(req.body); //req.body contains what the frontend sent. Zod checks it. If it's invalid, an error occurs and the catch handles it.
     
     // Check if user already exists
     const existingUser = await User.findOne({ email: validatedData.email });
-    if (existingUser) {
-      return res.status(400).json({ message: 'User already exists with this email' });
+    if (existingUser) { //If yes:
+      return res.status(400).json({ message: 'User already exists with this email' }); //So duplicate accounts aren't allowed.
     }
 
     // Create new user
@@ -46,7 +46,7 @@ router.post('/register', async (req, res) => {
     await user.save();
 
     // Generate token
-    const token = generateToken((user._id as any).toString());
+    const token = generateToken((user._id as any).toString()); //This calls the function from: middleware/auth.ts That function creates a JWT containing the user's ID.
 
     res.status(201).json({
       message: 'User registered successfully',
@@ -56,8 +56,15 @@ router.post('/register', async (req, res) => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        isPremium: user.isPremium
       }
+
+    //The frontend receives:
+
+        //success message
+        //JWT token
+        //basic user information
+
+    //The frontend can then store/use the token for authenticated requests.
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -75,20 +82,33 @@ router.post('/login', async (req, res) => {
   try {
     const validatedData = loginSchema.parse(req.body);
     
-    // Find user by email
+    // MongoDB searches for the email.
     const user = await User.findOne({ email: validatedData.email });
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     // Check password
-    const isPasswordValid = await user.comparePassword(validatedData.password);
-    if (!isPasswordValid) {
+    const isPasswordValid = await user.comparePassword(validatedData.password); //This calls the method we saw in User.ts: 
+          //userSchema.methods.comparePassword = async function(candidatePassword) {
+                //return bcrypt.compare(candidatePassword, this.password);
+                //};
+
+          //  Password entered during login
+          //            ↓
+          // comparePassword()
+          //            ↓
+          // bcrypt.compare()
+          //            ↓
+          // Compare with stored hash
+          //            ↓
+          // true / false
+    if (!isPasswordValid) { //If no user exits
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     // Generate token
-    const token = generateToken((user._id as any).toString());
+    const token = generateToken((user._id as any).toString()); //Again, this uses the generateToken() from your middleware/auth.ts.
 
     res.json({
       message: 'Login successful',
@@ -98,7 +118,6 @@ router.post('/login', async (req, res) => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        isPremium: user.isPremium
       }
     });
   } catch (error) {
@@ -113,18 +132,18 @@ router.post('/login', async (req, res) => {
 });
 
 // Get current user route
-router.get('/me', async (req, res) => {
+router.get('/me', async (req, res) => { //  /me -> Tell me who the currently logged-in user is.
   try {
     const authHeader = req.headers.authorization;
-    const token = authHeader && authHeader.split(' ')[1];
+    const token = authHeader && authHeader.split(' ')[1]; //extracts the JWT.
 
     if (!token) {
       return res.status(401).json({ message: 'Access token required' });
     }
 
-    const jwt = require('jsonwebtoken');
-    const decoded = jwt.verify(token, process.env.JWT_SECRET) as { userId: string };
-    const user = await User.findById(decoded.userId);
+    const jwt = require('jsonwebtoken'); //This is the library that verifies the JWT. It checks if the token is valid and not expired.
+    const decoded = jwt.verify(token, process.env.JWT_SECRET) as { userId: string }; //This verifies the JWT.
+    const user = await User.findById(decoded.userId); //This retrieves the user from the database using the ID stored in the JWT.
 
     if (!user) {
       return res.status(401).json({ message: 'User not found' });
@@ -135,7 +154,6 @@ router.get('/me', async (req, res) => {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
-      isPremium: user.isPremium
     });
   } catch (error) {
     console.error('Get user error:', error);
@@ -242,3 +260,9 @@ router.post('/reset-password', async (req, res) => {
 });
 
 export default router;
+
+
+
+// "What is the difference between your two auth files?"
+
+// "The auth.ts at the server route level handles authentication-related operations such as registration, login, current-user retrieval, and password reset. The auth.ts inside the middleware folder handles JWT functionality, including generating tokens and validating tokens on protected requests. So one handles authentication operations, while the middleware handles authentication verification."

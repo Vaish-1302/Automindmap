@@ -4,25 +4,21 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 export const config = {
-  // MongoDB Configuration
   mongodb: {
     uri: process.env.MONGODB_URI || 'mongodb://localhost:27017/automindmap',
     dbName: process.env.DATABASE_NAME || 'automindmap',
   },
   
-  // Gemini API Configuration
-  gemini: {
-    apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
+  openrouter: {
+    apiKey: process.env.OPENROUTER_API_KEY || '',
   },
   
-  // Server Configuration
   server: {
     port: parseInt(process.env.PORT || '5000', 10),
     host: process.env.HOST || '0.0.0.0',
     env: process.env.NODE_ENV || 'development',
   },
   
-  // JWT Configuration
   jwt: {
     secret: process.env.JWT_SECRET || 'your-secret-key-here',
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -30,15 +26,15 @@ export const config = {
 };
 
 // Validate required configuration
-export const validateConfig = () => {
-  const errors: string[] = [];
+export const validateConfig = () => { //This function checks whether required configuration exists.
+  const errors: string[] = []; //This creates an empty array where configuration errors will be collected.
   
   if (!config.mongodb.uri) {
     errors.push('MONGODB_URI is required');
   }
   
-  if (!config.gemini.apiKey) {
-    errors.push('GEMINI_API_KEY or GOOGLE_API_KEY is required');
+  if (!config.openrouter.apiKey) {
+    errors.push('OPENROUTER_API_KEY or OPENROUTER_API_KEY is required');
   }
   
   if (errors.length > 0) {
@@ -47,3 +43,21 @@ export const validateConfig = () => {
   
   return config;
 };
+
+
+
+// Q: What is config.ts?
+
+// "config.ts is a centralized configuration module for the backend. It loads environment variables using dotenv and organizes configuration for MongoDB, Gemini API, server settings, and JWT authentication."
+
+// Q: Why use environment variables?
+
+// "Sensitive values such as database credentials, API keys, and JWT secrets shouldn't be hardcoded in the source code. Environment variables allow us to configure them separately and keep secrets out of the codebase."
+
+// Q: How is Gemini connected to this file?
+
+// "The Gemini API key is loaded from the environment through config.ts, and ChatAI.ts uses config.gemini.apiKey to initialize the Google GenAI client."
+
+// Q: What does validateConfig() do?
+
+// "It checks whether required configuration such as the MongoDB URI and Gemini API key is available and throws an error if the required configuration is missing."

@@ -1,38 +1,50 @@
+//This is one of the most important AI files in your project. It connects your backend to Google Gemini and contains the functions that generate summaries and explanations.
+
+//It mainly does three things:
+    //1. YouTube video summarization
+    //2. Text explanation
+    //3. Error handling and retry logic for AI requests
+
 import { GoogleGenAI } from "@google/genai";
 import { getVideoDetails, extractVideoIdFromUrl } from "./youtube";
 import { config } from './config.js';
+import OpenAI from "openai";
 
-const ai = new GoogleGenAI({ 
-  apiKey: config.gemini.apiKey
+// const ai = new GoogleGenAI({ 
+//   apiKey: config.gemini.apiKey
+// });
+
+const openai = new OpenAI({
+  apiKey: config.openrouter.apiKey,
+  baseURL: "https://openrouter.ai/api/v1",
 });
 
 async function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function generateWithRetry(params: { model: string; contents: string }, maxAttempts = 3) {
+async function generateWithRetry(params: { model: string; prompt: string }, maxAttempts = 3) {
   let lastError: any;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const res = await ai.models.generateContent({
+      const response = await openai.chat.completions.create({
         model: params.model,
-        contents: params.contents,
+        messages: [
+          {
+            role: "user",
+            content: params.prompt
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 2000,
       });
-      return res;
+      return response;
     } catch (err: any) {
       lastError = err;
-      const code = (err as any)?.error?.code || (err as any)?.code;
-      const status = (err as any)?.error?.status || (err as any)?.status;
-      const isRetriable = code === 503 || status === "UNAVAILABLE" || status === "RESOURCE_EXHAUSTED";
+      const status = (err as any)?.status || (err as any)?.response?.status;
+      const isRetriable = status === 429 || status === 503;
       if (attempt < maxAttempts && isRetriable) {
-        // Exponential backoff: 500ms, 1000ms, 2000ms ...
         await sleep(500 * Math.pow(2, attempt - 1));
-        continue;
-      }
-      // Fallback to a lighter model once before giving up
-      if (attempt < maxAttempts && params.model !== "gemini-1.5-flash") {
-        params.model = "gemini-1.5-flash";
-        await sleep(400 * attempt);
         continue;
       }
       break;
@@ -74,9 +86,9 @@ Conclusion:
 
 Focus on clarity and accuracy. Keep it readable without decorative formatting.`;
 
-    const response = await generateWithRetry({ model: "gemini-2.5-flash", contents: prompt }, 4);
+  const response = await generateWithRetry({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", prompt: prompt }, 4);
 
-    const raw = response.text || "Unable to generate summary. Please try again.";
+    const raw = response.choices[0]?.message?.content || "Unable to generate summary. Please try again.";
     const cleaned = (raw as string)
       .replace(/[\*#`_>]+/g, " ") // remove markdown symbols
       .replace(/\s+\n/g, "\n")
@@ -113,8 +125,8 @@ export async function explainText(text: string, mode?: "short" | "medium" | "lon
       
       const prompt = `Provide a detailed explanation of the following content. ${styleHint} ${durationHint} ${coverageHint}\n\nCONTENT:\n"${text}"`;
       
-      const response = await generateWithRetry({ model: "gemini-2.5-flash", contents: prompt }, 4);
-      return response.text || "Unable to generate explanation. Please try again.";
+      const response = await generateWithRetry({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", prompt: prompt }, 4);
+      return response.choices[0]?.message?.content || "Unable to generate explanation. Please try again.";
     }
     
     // Handle standard short/medium/long explanations
@@ -143,9 +155,9 @@ export async function explainText(text: string, mode?: "short" | "medium" | "lon
 
     const prompt = `Explain the text for a student. ${styleHint}\n\nTEXT:\n"${text}"`;
 
-    const response = await generateWithRetry({ model: "gemini-2.5-flash", contents: prompt }, 4);
+    const response = await generateWithRetry({ model: "nvidia/nemotron-3-ultra-550b-a55b:free", prompt: prompt }, 4);
 
-    const raw = response.text || "Unable to generate explanation. Please try again.";
+    const raw = response.choices[0]?.message?.content || "Unable to generate explanation. Please try again.";
 
     // Enforce maximum word counts to guarantee brevity for short selections
     const limitWords = (s: string, maxWords: number) => {
